@@ -12,7 +12,7 @@
 
 - **One entry per V2 session**, even with several tabs in one terminal.
 - **Fresh welcome screens count as idle immediately**, before the first prompt creates a session.
-- **No duplicate counting** when a session is open in multiple terminals. Subagents are excluded.
+- **No duplicate counting** when a session is open in multiple terminals. Running subagents keep their parent working, without being counted separately.
 - **Closed working tabs stay visible** until completion, including while awaiting attention.
 - **Clickable notifications** for attention and completion, using generic text to keep session titles private. Startup is silent; settings control enablement, colors, and notification timeout (8–30 seconds).
 
@@ -21,7 +21,7 @@
 | OpenCode | Latest tag | What gets tracked |
 | --- | --- | --- |
 | V1 — legacy build | [v5](https://github.com/jcergolj/praefectus-opencode/releases/tag/v5) | Terminal processes |
-| V2 — full-screen TUI | [v11](https://github.com/jcergolj/praefectus-opencode/releases/tag/v11) | Individual top-level sessions |
+| V2 — full-screen TUI | [v13](https://github.com/jcergolj/praefectus-opencode/releases/tag/v13) | Individual top-level sessions |
 
 **v6 also supports V1 1.18.29+.** Praefectus tag numbers are not OpenCode version numbers; **v5 is V1-only**.
 

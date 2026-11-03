@@ -1,4 +1,4 @@
-/* V2 membership belongs to local tabs; status belongs to each root session. */
+/* V2 membership belongs to local tabs; running descendants keep their root active. */
 import { createHash } from "node:crypto";
 import { createStatusReporter, ProcessStatus, StatusRecordBuilder } from "./index.js";
 import { NavigationChannel } from "./navigation.js";
@@ -88,8 +88,10 @@ export class TerminalStatusBridge {
     // Re-read tabs after asynchronous cache synchronization.
     const open = this.sessionIDs();
     for (const [id, entry] of this.sessions) {
+      const activity = [id, ...data.session.family(id)].some((member) =>
+        data.session.status(member) === "running") ? "running" : data.session.status(id);
       const wasActive = entry.record && entry.record.state !== "IDLE";
-      const newlyActive = !entry.record && (data.session.status(id) === "running" ||
+      const newlyActive = !entry.record && (activity === "running" ||
         (data.session.permission.list(id) ?? []).some((p) => !p.sessionID || p.sessionID === id) ||
         (data.session.form.list(id, data.session.get(id)?.location) ?? []).some((f) => !f.sessionID || f.sessionID === id));
       if (!open.has(id) && !wasActive && !newlyActive) {
@@ -98,7 +100,6 @@ export class TerminalStatusBridge {
       }
       const { status, builder } = entry;
       const previous = status.decision;
-      const activity = data.session.status(id);
       if (activity !== "running" && activity !== "idle") continue;
       status.accept({ type: "session.status", properties: {
         sessionID: id, status: activity === "running" ? "busy" : "idle",

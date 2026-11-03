@@ -27,6 +27,12 @@ function fixture(pid = 101, server = "shared") {
     data: {
       session: {
         root: (id) => sessions.get(id)?.parentID ?? id,
+        family: (id) => [...sessions.keys()].filter((candidate) => {
+          for (let current = candidate; current; current = sessions.get(current)?.parentID) {
+            if (current === id) return true;
+          }
+          return false;
+        }),
         get: (id) => sessions.get(id), status: (id) => states.get(id) ?? "idle",
         sync: async (id) => { syncs.push(id); },
         permission: { sync: async () => {}, list: (id) => permissions.get(id) ?? [] },
@@ -50,7 +56,7 @@ function fixture(pid = 101, server = "shared") {
   });
   const adapter = new TerminalStatusBridge(context, reporter);
   return {
-    adapter, reporter, records, context, states, permissions, forms, messages, syncs, navigation,
+    adapter, reporter, records, context, states, permissions, forms, messages, syncs, navigation, sessions,
     setRoute: (value) => { route = value; }, setTabs: (value) => { tabs = value; },
     disableTabs: () => { tabsEnabled = false; }, removed: () => removed,
     latest: () => records.at(-1), session: (id) => records.at(-1).sessions.find((r) => r.session_id === id),
@@ -154,7 +160,7 @@ test("a welcome screen counts alongside existing tabs but is not retained after 
   assert.deepEqual(f.latest().completed_sessions, []);
 });
 
-test("subagent activity, attention, and completion have no effect on parent records", async () => {
+test("running subagents keep their parent working without separate counts or attention", async () => {
   const f = fixture();
   await f.adapter.refresh();
   const original = f.session("A");
@@ -163,13 +169,42 @@ test("subagent activity, attention, and completion have no effect on parent reco
   f.forms.set("child", [{ id: "child_form", title: "Ignored" }]);
   f.setRoute({ type: "session", sessionID: "child" });
   await f.adapter.refresh();
-  assert.equal(f.session("A").state, "IDLE");
-  assert.equal(f.session("A").last_transition_ts, original.last_transition_ts);
+  assert.equal(f.session("A").state, "WORKING");
+  assert.notEqual(f.session("A").last_transition_ts, original.last_transition_ts);
   assert.equal(f.latest().sessions.length, 1);
   f.states.delete("child"); f.permissions.delete("child"); f.forms.delete("child");
   await f.adapter.refresh();
   assert.equal(f.session("A").state, "IDLE");
   assert.deepEqual(f.syncs, ["A"]);
+});
+
+test("nested subagent work delays closed-parent completion and excludes unrelated sessions", async () => {
+  const f = fixture();
+  f.sessions.set("grandchild", { parentID: "child", location: { directory: "/work/a" } });
+  f.states.set("grandchild", "running");
+  f.states.set("B", "running");
+  await f.adapter.refresh();
+  assert.equal(f.session("A").state, "WORKING");
+  f.setTabs([]);
+  await f.adapter.refresh();
+  assert.equal(f.session("A").state, "WORKING");
+  assert.deepEqual(f.latest().completed_sessions, []);
+  f.states.delete("grandchild");
+  await f.adapter.refresh();
+  assert.equal(f.latest().sessions.length, 0);
+  assert.equal(f.latest().completed_sessions[0].session_id, "A");
+  assert.equal(f.latest().completed_sessions[0].state, "IDLE");
+});
+
+test("newly tracked closed parents are retained when a subagent starts during sync", async () => {
+  const f = fixture();
+  f.context.data.session.sync = async () => {
+    f.setTabs([]);
+    f.states.set("child", "running");
+  };
+  await f.adapter.refresh();
+  assert.equal(f.session("A").state, "WORKING");
+  assert.equal(f.session("A").tab_open, false);
 });
 
 test("unrelated history is excluded and tabs-disabled membership follows the displayed root", async () => {
@@ -300,7 +335,7 @@ test("composed V2 trace independently notifies, deduplicates, and retains exact 
   await capture();
   f.states.set("A", "running"); f.states.set("B", "running"); await capture();
   f.states.set("child", "running"); f.permissions.set("child", [{ id: "ignored", action: "edit" }]); await capture();
-  f.states.delete("A"); await capture(); // B still working; A independently finishes.
+  f.states.delete("A"); f.states.delete("child"); await capture(); // B still working; A's family finishes.
   f.permissions.set("B", [{ id: "per_B", action: "shell" }]); await capture();
   f.permissions.delete("B"); await capture();
   f.setTabs(["A"]); await capture(); // retain closed B
