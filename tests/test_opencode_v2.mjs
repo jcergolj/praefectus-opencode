@@ -68,7 +68,35 @@ test("one package retains V1 server and V2 terminal entrypoints", async () => {
   assert.equal(typeof bridge.setup, "function");
   assert.equal(typeof terminalPlugin.setup, "function");
   const manifest = JSON.parse(await readFile(new URL("../plugin/package.json", import.meta.url), "utf8"));
-  assert.equal(manifest.exports["./tui"], "./tui.js");
+  assert.equal(manifest.exports["./tui"], "./tui.tsx");
+});
+
+test("background jobs keep an idle parent working and drive the terminal count", async () => {
+  const f = fixture();
+  f.setTabs(["A", "B"]);
+  let jobs = [
+    { kind: "subagent", status: "running", sessionID: "A", childSessionID: "not-cached" },
+    { kind: "subagent", status: "running", sessionID: "child" },
+    { kind: "subagent", status: "completed", sessionID: "B" },
+    { kind: "shell", status: "running", sessionID: "B" },
+  ];
+  f.context.client.experimental = { job: { list: async (query) => {
+    assert.deepEqual(query, { kind: "subagent", status: "running" });
+    return { data: jobs };
+  } } };
+  let counts;
+  f.adapter.onSubagentCounts = (value) => { counts = [...value]; };
+
+  await f.adapter.refresh();
+  assert.equal(f.latest().sessions.length, 2);
+  assert.equal(f.session("A").state, "WORKING");
+  assert.equal(f.session("B").state, "IDLE");
+  assert.deepEqual(counts, [["A", 2]]);
+
+  jobs = [];
+  await f.adapter.refresh();
+  assert.equal(f.session("A").state, "IDLE");
+  assert.deepEqual(counts, []);
 });
 
 test("V2 publishes independent top-level tabs including restored attention and idle", async () => {

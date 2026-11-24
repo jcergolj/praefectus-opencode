@@ -12,7 +12,7 @@
 
 - **One entry per V2 session**, even with several tabs in one terminal.
 - **Fresh welcome screens count as idle immediately**, before the first prompt creates a session.
-- **No duplicate counting** when a session is open in multiple terminals. Running subagents keep their parent working, without being counted separately.
+- **No duplicate counting** when a session is open in multiple terminals. Running subagents keep their parent working, without being counted separately. On V2 servers that expose background jobs, the parent prompt also shows how many background subagents are running.
 - **Closed working tabs stay visible** until completion, including while awaiting attention.
 - **Clickable notifications** for attention and completion, using generic text to keep session titles private. Startup is silent; settings control enablement, colors, and notification timeout (8–30 seconds).
 

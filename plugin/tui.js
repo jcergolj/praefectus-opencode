@@ -86,9 +86,15 @@ export class TerminalStatusBridge {
     }
     if (this.disposed) return;
     // Re-read tabs after asynchronous cache synchronization.
+    const jobs = await this.runningSubagents();
+    if (this.disposed) return;
     const open = this.sessionIDs();
+    const counts = new Map();
     for (const [id, entry] of this.sessions) {
-      const activity = [id, ...data.session.family(id)].some((member) =>
+      const family = new Set([id, ...data.session.family(id)]);
+      const count = jobs.filter((job) => family.has(job.sessionID)).length;
+      if (count) counts.set(id, count);
+      const activity = count || [...family].some((member) =>
         data.session.status(member) === "running") ? "running" : data.session.status(id);
       const wasActive = entry.record && entry.record.state !== "IDLE";
       const newlyActive = !entry.record && (activity === "running" ||
@@ -143,6 +149,7 @@ export class TerminalStatusBridge {
         this.sessions.delete(id);
       }
     }
+    this.onSubagentCounts?.(counts);
     const owner = this.reporter.recordBuilder.build(this.reporter.processStatus.decision, null);
     this.homeOpen = this.context.ui.router.current().type === "home";
     // The welcome screen has no server session until its first prompt. Give it
@@ -164,6 +171,16 @@ export class TerminalStatusBridge {
     });
   }
 
+  async runningSubagents() {
+    // Older V2 servers only expose the cached session statuses.
+    try {
+      const result = await this.context.client.experimental?.job?.list({ kind: "subagent", status: "running" });
+      return (result?.data ?? []).filter((job) => job.kind === "subagent" && job.status === "running");
+    } catch {
+      return [];
+    }
+  }
+
   async dispose() {
     this.disposed = true;
     await this.refreshing;
@@ -174,8 +191,9 @@ export class TerminalStatusBridge {
 
 export default {
   id: "praefectus-opencode",
-  async setup(context) {
+  async setup(context, onSubagentCounts) {
     const bridge = new TerminalStatusBridge(context);
+    bridge.onSubagentCounts = onSubagentCounts;
     try { await bridge.startNavigation(); } catch {
       await bridge.channel?.dispose();
       bridge.channel = null;
