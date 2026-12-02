@@ -152,9 +152,9 @@ class ProcProcessSource:
         try:
             with open(os.path.join(self.proc_root, str(pid), "cmdline"), "rb") as command_file:
                 arguments = command_file.read().split(b"\0")
-            # V2's shared service is independent of its terminal clients. It
-            # must not create an extra session/counter or become a focus target.
-            return len(arguments) < 2 or arguments[1] not in (b"serve", b"service", b"api")
+            # Shared services and headless runs are not terminal clients. They
+            # must not create a session/counter or require a TUI status bridge.
+            return len(arguments) < 2 or arguments[1] not in (b"serve", b"service", b"api", b"run")
         except OSError:
             # Preserve V1 discovery and the existing uncertain-inspection path.
             return True

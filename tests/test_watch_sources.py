@@ -93,6 +93,29 @@ class ProcessSourceTests(unittest.TestCase):
             for pid in [103, 104, 105, 106]:
                 self.assertIsNone(source.inspect(pid))
 
+    def test_headless_runs_do_not_produce_missing_bridge_warnings(self):
+        for executable in ["opencode", "opencode.exe"]:
+            with self.subTest(executable=executable), tempfile.TemporaryDirectory() as directory:
+                proc_root = Path(directory)
+                process_dir = proc_root / "101"
+                process_dir.mkdir()
+                (process_dir / "comm").write_text(executable)
+                arguments = [executable, "run", "--agent", "build", "Implement the issue"]
+                (process_dir / "cmdline").write_bytes("\0".join(arguments).encode() + b"\0")
+                self.write_stat(process_dir / "stat", 1, 200)
+                (process_dir / "cwd").symlink_to(proc_root, target_is_directory=True)
+                source = watch.ProcProcessSource(proc_root, lambda: 1000, 100)
+                snapshots = watch.SnapshotService(watch.SessionCollector(
+                    source, FakeAttentionSource({}), FakeTerminal(),
+                ))
+
+                snapshot = snapshots.snapshot()
+
+                self.assertEqual(snapshot.get("warnings", []), [])
+                self.assertEqual(snapshot["sessions"], [])
+                self.assertEqual(source.opencode_pids(), set())
+                self.assertIsNone(source.inspect(101))
+
     def test_proc_source_discovers_and_inspects_opencode_processes(self):
         with tempfile.TemporaryDirectory() as directory:
             proc_root = Path(directory)
