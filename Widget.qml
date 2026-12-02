@@ -3,6 +3,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "NotificationPolicy.js" as NotificationPolicy
 import "NotificationDelivery.js" as NotificationDelivery
@@ -15,7 +16,7 @@ Panel {
   ipcTarget: "praefectus.opencode"
   manageIpc: false
 
-  readonly property color foreground: bar ? bar.barForeground : Color.foreground
+  readonly property color foreground: bar ? bar.barForeground : Commons.Color.foreground
   readonly property color dim: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.45)
   readonly property color workingColor: "#3b82f6"
   readonly property color responseColor: "#f97316"

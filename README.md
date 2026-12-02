@@ -18,10 +18,12 @@
 
 ## Compatibility
 
+The widget supports **Omarchy 4.5 and 4.6** with Qt 6.12. Omarchy 4.6 was tested with **4.6.0-rc2**.
+
 | OpenCode | Latest tag | What gets tracked |
 | --- | --- | --- |
 | V1 — legacy build | [v5](https://github.com/jcergolj/praefectus-opencode/releases/tag/v5) | Terminal processes |
-| V2 — full-screen TUI | [v13](https://github.com/jcergolj/praefectus-opencode/releases/tag/v13) | Individual top-level sessions |
+| V2 — full-screen TUI | [v14](https://github.com/jcergolj/praefectus-opencode/releases/tag/v14) | Individual top-level sessions |
 
 **v6 also supports V1 1.18.29+.** Praefectus tag numbers are not OpenCode version numbers; **v5 is V1-only**.
 
