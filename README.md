@@ -23,7 +23,7 @@ The widget supports **Omarchy 4.5 and 4.6** with Qt 6.12. Omarchy 4.6 was tested
 | OpenCode | Latest tag | What gets tracked |
 | --- | --- | --- |
 | V1 — legacy build | [v5](https://github.com/jcergolj/praefectus-opencode/releases/tag/v5) | Terminal processes |
-| V2 — full-screen TUI | [v15](https://github.com/jcergolj/praefectus-opencode/releases/tag/v15) | Individual top-level sessions |
+| V2 — full-screen TUI | [v16](https://github.com/jcergolj/praefectus-opencode/releases/tag/v16) | Individual top-level sessions |
 
 **v6 also supports V1 1.18.29+.** Praefectus tag numbers are not OpenCode version numbers; **v5 is V1-only**.
 
@@ -32,6 +32,8 @@ V2 supports local TUIs, `--standalone`, and remote-server connections. **Not sup
 ## Install
 
 Requires **Omarchy, Hyprland, and Python 3**. tmux is optional.
+
+**Manual setup required:** installing the Omarchy widget does not configure OpenCode. Connect the bridge below to enable live session status and notifications.
 
 ### 1. Install the widget
 
